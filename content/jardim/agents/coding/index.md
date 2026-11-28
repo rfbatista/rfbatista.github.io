@@ -63,6 +63,14 @@ aliases = ["/wiki/agents/coding"]
   between function/agent nodes and validates delegation between specialist
   agents in end-to-end system flows
 
+# Agent Types
+
+- Specifier: Turns a document into gherkin acceptance criteria and QA procedure
+- Coder: Implementation and unit tests
+- Cleaner: Runs CRAP analysis and tidies the mess
+- Hardener: Runs mutation testing
+- QA: Turns QA document into an executable script
+
 # References
 
 <https://www.youtube.com/watch?v=BKVDdL1InsA&pp=ygUQZ29vZ2xlIGFpIGNvZGluZw%3D%3D>
