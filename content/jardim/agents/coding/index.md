@@ -74,3 +74,6 @@ aliases = ["/wiki/agents/coding"]
 # References
 
 <https://www.youtube.com/watch?v=BKVDdL1InsA&pp=ygUQZ29vZ2xlIGFpIGNvZGluZw%3D%3D>
+<https://medium.com/womenintechnology/ai-testing-strategy-for-spec-driven-development-a704c9e409ce>
+<https://codestax.medium.com/i-built-an-ai-qa-agent-to-turn-requirements-into-automation-ready-test-cases-7926e71bbad5>
+<https://medium.com/data-science-collective/a-blueprint-for-agentic-coding-tools-c1e0e2ed797b>
