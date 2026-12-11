@@ -420,6 +420,24 @@ def test_display_face_carries_titles_and_text_face_the_rest():
     for sel in TEXT_SELECTORS:
         fam = [b for b in rules_for(rules, sel) if sets_family(b)]
         check(fam and "var(--text)" in fam[-1], f"{sel} is not set in the Text face")
+    # Every rule that reaches a Display element, however it is scoped (page blocks, media queries), keeps the Display face.
+    for sels, body in rules:
+        for part in sels:
+            hit = [d for d in DISPLAY_SELECTORS if part == d or part.endswith(" " + d)]
+            if not hit:
+                continue
+            check(not sets_family(body) or "var(--display)" in body, f"{part}: sets a face other than the Display face")
+            check(not re.search(r"font-weight:(?!400(;|$))", body) and not re.search(r"(^|;)font:[^;]*\b[5-9]00\b", body),
+                  f"{part}: asks for a weight other than 400 on Display text")
+            check("font-style:italic" not in body, f"{part}: slants Display text")
+    weights = {"h2.sec": {"600", "700"}, ".top nav": {"500"}, ".meta": {"500"}, "ul.list .d": {"500"},
+               ".now b": {"600"}, ".bed h2": {"600"}, ".after h3": {"600"}}
+    for sels, body in rules:
+        for part in sels:
+            for sel, ok in weights.items():
+                if part == sel or part.endswith(" " + sel):
+                    found = set(re.findall(r"font-weight:(\d{3})", body)) | set(re.findall(r"(?:^|;)font:(?:italic )?(\d{3})\b", body))
+                    check(found <= ok, f"{part}: Text face weight {sorted(found)} differs from the spec's {sorted(ok)}")
     for body in (b for _, b in rules):
         if "var(--display)" in body:
             check("font-synthesis:none" in body, "a rule uses the Display face without font-synthesis:none")
