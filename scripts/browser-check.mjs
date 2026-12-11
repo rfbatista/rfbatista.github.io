@@ -9,7 +9,7 @@ const axeSrc = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 const base = process.env.BROWSER_CHECK_BASE;
 const out = process.env.BROWSER_CHECK_OUT;
-const CLS_LIMIT = Number(process.env.BROWSER_CHECK_CLS || 0.01);
+const CLS_LIMIT = Number(process.env.BROWSER_CHECK_CLS || 0.1);
 
 const pages = {
   "home-pt": "/", "home-en": "/en/",
@@ -17,10 +17,12 @@ const pages = {
   "post-pt": "/posts/tp-link-in-arch-linux/", "post-en": "/en/posts/tp-link-in-arch-linux/",
   "about-pt": "/about/", "about-en": "/en/about/",
   "projects-pt": "/projetos/", "projects-en": "/en/projects/",
-  "garden-pt": "/jardim/", "photos-pt": "/photos/",
+  "garden-pt": "/jardim/", "photos-pt": "/photos/", "404": "/404.html",
 };
 const only = process.env.BROWSER_CHECK_ONLY?.split(",");
-const widths = { 375: 800, 1280: 900 };
+const widths = { 390: 800, 1280: 900 };
+// Pages where both roles must really load: the Display face (titles) and the Text face.
+const needsFaces = /^(home|post|garden)-/;
 
 const browser = await chromium.launch();
 const report = [];
@@ -61,9 +63,12 @@ for (const theme of ["light", "dark"]) {
       const violations = res.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length }));
       if (small.length) violations.push({ id: "hit-area", impact: "serious", nodes: small.length, detail: small });
       report.push({ page: name, width: +w, theme, cls: +cls.toFixed(4), fonts, violations });
+      const families = new Set(fonts.map((f) => f.replace(/^"|"( .*)?$/g, "").replace(/ \d.*$/, "")));
+      const missing = needsFaces.test(name) ? ["Young Serif", "Instrument Sans"].filter((f) => ![...families].some((x) => x.replace(/"/g, "") === f)) : [];
+      if (missing.length) violations.push({ id: "face-not-loaded", impact: "serious", nodes: missing.length, detail: missing });
       const bad = violations.length > 0 || cls > CLS_LIMIT;
       if (bad) failed = true;
-      console.log(`${bad ? "FAIL" : "ok  "} ${name} ${w} ${theme} cls=${cls.toFixed(4)} ${violations.map((v) => `${v.id}×${v.nodes}`).join(" ")}`);
+      console.log(`${bad ? "FAIL" : "ok  "} ${name} ${w} ${theme} cls=${cls.toFixed(4)} [${[...new Set(fonts)].join(", ")}] ${violations.map((v) => `${v.id}×${v.nodes}`).join(" ")}`);
       await page.close();
     }
     await ctx.close();

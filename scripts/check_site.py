@@ -377,14 +377,68 @@ def test_mark_and_soft_stay_accessible():
                 check(ratio >= 4.5, f"--{token} on --{bg} ({theme}) is {ratio:.2f}:1, want >= 4.5")
 
 
-def test_heading_face_carries_headings_and_metadata():
+DISPLAY_SELECTORS = ("h1.title", "main.home h1.lede", ".top .name", ".prose h1", ".prose h2", ".prose h3",
+                     ".prose .l1", ".prose .l2", ".prose .l3")
+TEXT_SELECTORS = ("h2.sec", "ul.list .d", ".meta", ".top nav", ".now b", ".bed h2", ".after h3",
+                  ".prose h4", ".prose h5", ".prose h6", ".prose .l4", ".prose .l5", ".prose .l6", ".key", ".controls")
+
+
+def css_rules(css):
+    """[(selectors, body)] of the plain (non-@) rules of site.css, in source order, @media blocks included."""
+    return [([s.strip() for s in sel.split(",")], body)
+            for sel, body in re.findall(r"([^{}@;]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", css, flags=re.S))]
+
+
+def rules_for(rules, sel):
+    return [body for sels, body in rules if sel in sels]
+
+
+def sets_family(body):
+    return re.search(r"font-family:|(^|;)font:", body)
+
+
+def test_display_face_carries_titles_and_text_face_the_rest():
     css = site_css()
-    check("--sans:" in css, "no --sans token for the Heading face")
-    for sel in ("h1.title", "h2.sec", "ul.list .d", ".meta", ".top nav"):
-        check(re.search(re.escape(sel) + r"\{[^}]*(font-family:var\(--sans\)|font:[^;}]*var\(--sans\))", css),
-              f"{sel} is not set in the Heading face")
+    rules = css_rules(css)
+    check(re.search(r"--display:[^;]*\"Young Serif\"[^;]*\"Young Serif Fallback Georgia\"[^;]*\"Young Serif Fallback Times\"", css),
+          "no --display token for the Display face (Young Serif + its fallbacks)")
+    check(re.search(r"--text:[^;]*\"Instrument Sans\"[^;]*\"Instrument Sans Fallback\"", css), "no --text token for the Text face")
+    check("--mono:" in css, "the --mono token is gone")
+    check("--serif" not in css and "--sans" not in css, "--serif or --sans is still in site.css")
+    check(re.search(r"body\{[^}]*font:18px/1\.6 var\(--text\)", css), "body is not 18px/1.6 in the Text face")
+    check("--measure:34rem" in css, "the 34rem measure changed")
+    for sel in DISPLAY_SELECTORS:
+        own = rules_for(rules, sel)
+        fam = [b for b in own if sets_family(b)]
+        check(fam and "var(--display)" in fam[-1], f"{sel} is not set in the Display face")
+        check(any(re.search(r"font-weight:400(;|$)", b) for b in own if "var(--display)" in b), f"{sel}: Display face rule lacks weight 400")
+        check(any("font-synthesis:none" in b for b in own), f"{sel}: no font-synthesis:none")
+        for b in own:
+            check(not re.search(r"font-weight:(?!400(;|$))", b) and not re.search(r"(^|;)font:[^;]*\b[5-9]00\b", b),
+                  f"{sel} asks for a weight other than 400 in the Display face")
+            check("font-style:italic" not in b, f"{sel} is slanted")
+    for sel in TEXT_SELECTORS:
+        fam = [b for b in rules_for(rules, sel) if sets_family(b)]
+        check(fam and "var(--text)" in fam[-1], f"{sel} is not set in the Text face")
+    for body in (b for _, b in rules):
+        if "var(--display)" in body:
+            check("font-synthesis:none" in body, "a rule uses the Display face without font-synthesis:none")
+    check(all(re.search(re.escape(f"{d} :is(em,i,strong,b,cite)") + r"[^{}]*\{[^}]*font-style:normal", css) for d in DISPLAY_SELECTORS),
+          "emphasis inside Display text is not set upright")
     check("oldstyle-nums" not in css, "oldstyle-nums is still in site.css")
     check("lining-nums" in css, "no lining-nums on metadata")
+    check(not re.search(r"spectral|familjen", css, re.I), "site.css still names Spectral or Familjen Grotesk")
+
+
+def test_no_old_faces_left_in_the_repository():
+    root = Path(__file__).resolve().parent.parent
+    for sub in ("layouts", "content", "static", "scripts"):
+        for f in (root / sub).rglob("*"):
+            if not f.is_file() or f.suffix in (".woff2", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".pyc") or f.name == "check_site.py":
+                continue
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            check(not re.search(r"spectral|familjen|var\(--serif\)|var\(--sans\)", text, re.I),
+                  f"{f.relative_to(root)} still names Spectral, Familjen Grotesk, --serif or --sans")
 
 
 def test_hyphenation_only_in_running_text():
@@ -609,7 +663,8 @@ TESTS = [
     test_font_licences_ship_with_the_fonts,
     test_faint_text_passes_wcag_aa_in_both_themes,
     test_mark_and_soft_stay_accessible,
-    test_heading_face_carries_headings_and_metadata,
+    test_display_face_carries_titles_and_text_face_the_rest,
+    test_no_old_faces_left_in_the_repository,
     test_hyphenation_only_in_running_text,
     test_wordmark_is_in_every_header_and_links_home,
     test_browser_title_starts_with_the_brand,
