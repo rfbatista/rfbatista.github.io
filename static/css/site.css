@@ -1,9 +1,9 @@
-/* rfbatista — minimal serif layout. Blog in front, garden behind. */
+/* rfbatista — minimal layout, Young Serif titles over Instrument Sans text. Blog in front, garden behind. */
 
 :root{
   --bg:#fcfbf8; --ink:#1b1b1a; --soft:#57554f; --faint:#6e6b64; --rule:#e4e1d9; --under:#c9c5ba; --mark:#9a4b14; --wash:#f3f1ec;
-  --serif:"Spectral","Spectral Fallback Georgia","Spectral Fallback Times",Georgia,"Times New Roman",serif;
-  --sans:"Familjen Grotesk","Familjen Fallback",Arial,"Helvetica Neue",sans-serif;
+  --display:"Young Serif","Young Serif Fallback Georgia","Young Serif Fallback Times",Georgia,"Times New Roman",serif;
+  --text:"Instrument Sans","Instrument Sans Fallback",Arial,"Helvetica Neue",sans-serif;
   --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,monospace;
   --measure:34rem;
 }
@@ -14,7 +14,7 @@
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:19.5px/1.62 var(--serif);padding:0 20px;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 var(--text);padding:0 20px;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased}
 ::selection{background:var(--ink);color:var(--bg)}
 main{max-width:var(--measure);margin:0 auto;padding:4.5rem 0 5rem}
 main.wide{max-width:40rem}
@@ -28,13 +28,16 @@ p{margin:0 0 1.05em;text-wrap:pretty}
 /* Hyphenate running text in articles only: never titles, headings, labels or the Home intro. */
 article.prose :is(p,li,dd,blockquote){hyphens:auto}
 h1,h2,h3,h4,h5,h6{text-wrap:balance;hyphens:manual}
+/* Display face: Young Serif has one weight (400); the browser must never fake bold or italic, so emphasis inside a title stays upright. */
+h1.title,main.home h1.lede,.top .name,.prose h1,.prose h2,.prose h3,.prose .l1,.prose .l2,.prose .l3{font-family:var(--display);font-weight:400;font-style:normal;font-synthesis:none}
+h1.title :is(em,i,strong,b,cite),main.home h1.lede :is(em,i,strong,b,cite),.top .name :is(em,i,strong,b,cite),.prose h1 :is(em,i,strong,b,cite),.prose h2 :is(em,i,strong,b,cite),.prose h3 :is(em,i,strong,b,cite),.prose .l1 :is(em,i,strong,b,cite),.prose .l2 :is(em,i,strong,b,cite),.prose .l3 :is(em,i,strong,b,cite){font-style:normal;font-weight:400}
 
 /* header */
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:3.2rem}
-.top .name{font:600 1.7rem/1 var(--sans);letter-spacing:-.02em;font-variant-ligatures:none;text-decoration:none}
+.top .name{font-size:1.6rem;line-height:1;letter-spacing:0;font-variant-ligatures:none;text-decoration:none}
 /* The amber full stop is decoration, drawn in CSS: the link's text stays "rfbatista". */
 .top .name::after{content:"." / "";color:var(--mark);font-size:1.25em;margin-left:.02em}
-.top nav{display:flex;gap:1rem;align-items:baseline;font:500 .88rem/1.4 var(--sans);letter-spacing:.01em;flex-wrap:wrap}
+.top nav{display:flex;gap:1rem;align-items:baseline;font:500 .88rem/1.4 var(--text);letter-spacing:.01em;flex-wrap:wrap}
 /* Hit areas of at least 24px: padding grows the target, the negative margin keeps the layout. */
 .top nav a{color:var(--soft);text-decoration:none;display:inline-block;padding:.4rem .4rem;margin:-.4rem -.4rem}
 .top nav a:hover{color:var(--ink)}
@@ -43,36 +46,36 @@ h1,h2,h3,h4,h5,h6{text-wrap:balance;hyphens:manual}
 .theme-toggle:hover{color:var(--ink)}
 
 /* page heads */
-h1.title{font-family:var(--sans);font-weight:600;font-size:2.15rem;line-height:1.12;letter-spacing:-.022em;margin:0 0 .45rem}
+h1.title{font-size:2.4rem;line-height:1.12;letter-spacing:0;margin:0 0 .45rem}
 .desc{color:var(--soft);margin:0 0 .5rem}
-.meta{font:500 .86rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums;color:var(--faint);margin:0 0 2.2rem}
+.meta{font:500 .86rem/1.5 var(--text);font-variant-numeric:lining-nums tabular-nums;color:var(--faint);margin:0 0 2.2rem}
 .meta a{color:var(--faint)}
-.crumb{font:500 .8rem/1.5 var(--sans);color:var(--faint);margin-bottom:.4rem}
+.crumb{font:500 .8rem/1.5 var(--text);color:var(--faint);margin-bottom:.4rem}
 .crumb a{color:var(--faint)}
 
 /* sections */
-h2.sec{font-family:var(--sans);font-weight:600;font-size:1rem;letter-spacing:.01em;margin:3rem 0 .7rem}
+h2.sec{font-family:var(--text);font-weight:600;font-size:1rem;letter-spacing:.01em;margin:3rem 0 .7rem}
 h2.sec a{text-decoration:none}
 
 /* home */
 .now{color:var(--soft);font-style:italic}
-.now b{font-family:var(--sans);font-style:normal;font-weight:600;color:var(--mark)}
+.now b{font-family:var(--text);font-style:normal;font-weight:600;color:var(--mark)}
 .home-garden{color:var(--soft)}
 
 /* dated list */
 ul.list{list-style:none;margin:0;padding:0}
 ul.list li{display:flex;gap:1rem;align-items:baseline;padding:.22rem 0}
-ul.list .d{flex:0 0 5.2rem;color:var(--faint);font:500 .84rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+ul.list .d{flex:0 0 5.2rem;color:var(--faint);font:500 .84rem/1.5 var(--text);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 ul.list .t{flex:1}
-ul.list .x{color:var(--faint);font:500 .82rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+ul.list .x{color:var(--faint);font:500 .82rem/1.5 var(--text);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 .pin{color:var(--mark);font-size:.8em;margin-left:.25em;text-decoration:none}
-.more{font:500 .84rem/1.5 var(--sans);color:var(--soft);margin-top:.8rem}
+.more{font:500 .84rem/1.5 var(--text);color:var(--soft);margin-top:.8rem}
 
 /* projects */
 dl.proj{margin:0}
 dl.proj div{display:grid;grid-template-columns:1fr auto;column-gap:1rem;padding:.35rem 0}
 dl.proj dd{margin:0;grid-column:1;color:var(--soft);font-size:.92rem;line-height:1.45}
-dl.proj dd.st{grid-column:2;grid-row:1;font:500 .78rem/1.5 var(--sans);color:var(--faint)}
+dl.proj dd.st{grid-column:2;grid-row:1;font:500 .78rem/1.5 var(--text);color:var(--faint)}
 dl.proj dd.st.on{color:var(--mark)}
 /* A Private project has no link: plain text, not underlined, set apart from the linked names. */
 dl.proj .priv{color:var(--soft);font-style:italic}
@@ -81,30 +84,30 @@ dl.proj .meta{font-size:.76rem;color:var(--faint);margin-left:.4rem}
 /* garden */
 .g{font-family:var(--mono);font-size:.78em;color:var(--faint);display:inline-block;width:1.1em;text-align:center}
 .g.s2{color:var(--mark)}
-.key{font:500 .82rem/1.5 var(--sans);color:var(--faint);display:flex;gap:1.6rem;flex-wrap:wrap;margin:1.6rem 0 1.2rem}
-.controls{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap;font:500 .84rem/1.5 var(--sans);color:var(--faint);margin-bottom:2rem}
+.key{font:500 .82rem/1.5 var(--text);color:var(--faint);display:flex;gap:1.6rem;flex-wrap:wrap;margin:1.6rem 0 1.2rem}
+.controls{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap;font:500 .84rem/1.5 var(--text);color:var(--faint);margin-bottom:2rem}
 .controls input{flex:1;min-width:12rem;font:inherit;font-size:1rem;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--rule);padding:.3rem 0;outline:0}
 .controls input:focus{border-bottom-color:var(--ink)}
 .controls button{all:unset;cursor:pointer;color:var(--faint)}
 .controls button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--mark);text-underline-offset:.2em}
 .bed{margin:0 0 2.2rem}
-.bed h2{font-family:var(--sans);font-weight:600;font-size:.98rem;margin:0 0 .4rem;display:flex;align-items:baseline;gap:.5rem}
+.bed h2{font-family:var(--text);font-weight:600;font-size:.98rem;margin:0 0 .4rem;display:flex;align-items:baseline;gap:.5rem}
 .bed h2 small{color:var(--faint);font-size:.78rem;font-weight:500;font-variant-numeric:lining-nums tabular-nums}
 .bed ul{list-style:none;margin:0;padding:0}
 .bed li{display:flex;align-items:baseline;gap:.5rem;padding:.14rem 0}
 .bed li .t{flex:1}
-.bed li .d{color:var(--faint);font:500 .78rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.bed li .d{color:var(--faint);font:500 .78rem/1.5 var(--text);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
 .bed li.s0 a{color:var(--soft)}
 .empty{color:var(--faint);font-style:italic}
 
 /* article — sizes in em so they scale from the 18px body, not the 16px root */
 .prose{overflow-wrap:break-word}
 .prose>:first-child{margin-top:0}
-.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6{font-family:var(--sans);line-height:1.22;letter-spacing:-.012em;scroll-margin-top:1.5rem}
-.prose h1{font-weight:600;font-size:1.42em;margin:2.6em 0 .55em}
-.prose h2{font-weight:600;font-size:1.36em;margin:2.2em 0 .5em}
-.prose h3{font-weight:600;font-size:1.06em;margin:1.9em 0 .4em}
-.prose h4,.prose h5,.prose h6{font-weight:500;font-size:.84em;margin:1.6em 0 .3em;color:var(--soft);letter-spacing:.03em}
+.prose h1,.prose h2,.prose h3,.prose h4,.prose h5,.prose h6{line-height:1.22;letter-spacing:0;scroll-margin-top:1.5rem}
+.prose h1{font-size:1.5em;margin:2.6em 0 .55em}
+.prose h2{font-size:1.42em;margin:2.2em 0 .5em}
+.prose h3{font-size:1.14em;margin:1.9em 0 .4em}
+.prose h4,.prose h5,.prose h6{font-family:var(--text);font-weight:500;font-size:.84em;margin:1.6em 0 .3em;color:var(--soft);letter-spacing:.03em}
 .prose h1+h2,.prose h2+h3,.prose h3+h4{margin-top:.8em}
 .prose strong{font-weight:600}
 .prose ul,.prose ol{padding-left:1.4rem;margin:0 0 1.05em}
@@ -119,9 +122,9 @@ dl.proj .meta{font-size:.76rem;color:var(--faint);margin-left:.4rem}
 .prose img{display:block;max-width:100%;height:auto;margin:1.6em auto;border-radius:2px}
 .prose p>img:only-child{margin:1.6em auto}
 .prose figure{margin:1.6em 0}
-.prose figcaption{font:500 .78rem/1.5 var(--sans);color:var(--faint);text-align:center;margin-top:.4rem}
+.prose figcaption{font:500 .78rem/1.5 var(--text);color:var(--faint);text-align:center;margin-top:.4rem}
 .prose .table{overflow-x:auto;margin:1.4em 0 1.6em}
-.prose table{border-collapse:collapse;min-width:100%;font:500 .84rem/1.5 var(--sans);font-variant-numeric:lining-nums tabular-nums}
+.prose table{border-collapse:collapse;min-width:100%;font:500 .84rem/1.5 var(--text);font-variant-numeric:lining-nums tabular-nums}
 .prose th,.prose td{text-align:left;vertical-align:top;padding:.4rem .9rem .4rem 0;border-bottom:1px solid var(--rule)}
 .prose th:last-child,.prose td:last-child{padding-right:0}
 .prose thead th{font-weight:600;color:var(--soft);border-bottom-color:var(--under)}
@@ -143,13 +146,13 @@ figure.highlight figcaption{font:.75rem var(--mono);color:var(--faint);margin-bo
 .footnotes ol{padding-left:1.2rem}
 .footnotes a.footnote-backref{text-decoration:none;color:var(--faint)}
 sup a.footnote-ref,a.footnote-ref{text-decoration:none;color:var(--faint);font-variant-numeric:lining-nums;padding:0 .1em}
-.tags{font:500 .8rem/1.5 var(--sans);color:var(--faint)}
+.tags{font:500 .8rem/1.5 var(--text);color:var(--faint)}
 
 .after{margin-top:3.5rem;font-size:.95rem}
-.after h3{font-family:var(--sans);font-weight:600;font-size:.9rem;margin:0 0 .5rem}
+.after h3{font-family:var(--text);font-weight:600;font-size:.9rem;margin:0 0 .5rem}
 .after ul{list-style:none;padding:0;margin:0 0 1.6rem}
 .after li{padding:.15rem 0}
-.after .k{color:var(--faint);font:500 .78rem/1.5 var(--sans)}
+.after .k{color:var(--faint);font:500 .78rem/1.5 var(--text)}
 
 /* gallery */
 .image-grid{margin-top:1.6rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem}
@@ -157,7 +160,7 @@ sup a.footnote-ref,a.footnote-ref{text-decoration:none;color:var(--faint);font-v
 .image-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 
 /* footer */
-footer.site{max-width:var(--measure);margin:0 auto;padding:1.1rem 0 3rem;border-top:1px solid var(--rule);font:500 .86rem/1.5 var(--sans);color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+footer.site{max-width:var(--measure);margin:0 auto;padding:1.1rem 0 3rem;border-top:1px solid var(--rule);font:500 .86rem/1.5 var(--text);color:var(--faint);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 main.wide + footer.site{max-width:40rem}
 footer.site a{color:var(--faint);display:inline-block;padding:.3rem .25rem;margin:-.3rem -.25rem}
 footer.site a:hover{color:var(--ink)}
@@ -169,20 +172,19 @@ footer.site a:hover{color:var(--ink)}
 .pop i{display:block;font-style:normal;font-size:.78rem;color:var(--faint);margin-bottom:.4rem}
 
 @media (max-width:560px){
-  body{font-size:18.5px}
   main{padding-top:2.5rem}
   .top{flex-direction:column;gap:.4rem;margin-bottom:2.4rem}
   .theme-toggle{min-width:44px;min-height:44px;margin:-.9rem -.6rem}
   ul.list .d{flex-basis:4rem}
   ul.list .x{display:none}
-  h1.title{font-size:1.8rem}
+  h1.title{font-size:1.9rem}
 }
 /* No hover on touch: give list titles and project names a visible underline cue (R18). Links in running text keep their own underline. */
 @media (hover:none){ul.list .t a,dl.proj dt a{text-decoration-color:var(--soft)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* page: home */
-main.home h1.lede{font-family:var(--serif);font-weight:500;font-size:2.5rem;line-height:1.12;letter-spacing:-.012em;margin:0 0 1.1rem;text-wrap:balance;hyphens:manual}
+main.home h1.lede{font-size:2.5rem;line-height:1.12;letter-spacing:0;margin:0 0 1.1rem;text-wrap:balance;hyphens:manual}
 main.home .prose{color:var(--soft);hyphens:manual;max-width:32rem}
 main.home .prose a{color:var(--ink)}
 main.home h2.sec{font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin:4.2rem 0 .8rem;padding-top:.9rem}
@@ -201,10 +203,10 @@ main.home .home-garden{color:var(--ink)}
 
 /* page: post */
 /* Post headings are demoted one level in markup (R05); the l<N> class keeps the size of the level written in markdown. */
-.prose .l1{font-weight:600;font-size:1.42em;margin:2.6em 0 .55em}
-.prose .l2{font-weight:600;font-size:1.28em;margin:2.5em 0 .5em;letter-spacing:.005em}
-.prose .l3{font-weight:600;font-size:1.06em;margin:1.9em 0 .4em}
-.prose .l4,.prose .l5,.prose .l6{font-weight:500;font-size:.84em;margin:1.6em 0 .3em;color:var(--soft);letter-spacing:.03em}
+.prose .l1{font-size:1.5em;margin:2.6em 0 .55em}
+.prose .l2{font-size:1.36em;margin:2.5em 0 .5em}
+.prose .l3{font-size:1.14em;margin:1.9em 0 .4em}
+.prose .l4,.prose .l5,.prose .l6{font-family:var(--text);font-weight:500;font-size:.84em;margin:1.6em 0 .3em;color:var(--soft);letter-spacing:.03em}
 .prose .l1+.l2,.prose .l2+.l3,.prose .l3+.l4{margin-top:.8em}
 /* Code blocks (R08): an edge shadow shows on the side that still has code to scroll to, and the focus ring marks the keyboard stop. */
 article.prose pre{
@@ -229,13 +231,13 @@ article.prose figure.highlight figcaption{text-align:left;margin:0 0 .3rem}
 /* page: about-projects */
 .ap-about h1.title,.ap-projects h1.title{margin-bottom:.9rem}
 .ap-about h1.title{margin-bottom:1.6rem}
-.ap-about .desc{font:500 .86rem/1.5 var(--sans);letter-spacing:.04em;color:var(--soft);margin:0 0 2.4rem}
-.ap-about .prose h2{font-size:1.28em;margin:2.8em 0 .6em;padding-top:.9em;border-top:1px solid var(--rule)}
+.ap-about .desc{font:500 .86rem/1.5 var(--text);letter-spacing:.04em;color:var(--soft);margin:0 0 2.4rem}
+.ap-about .prose h2{font-size:1.36em;margin:2.8em 0 .6em;padding-top:.9em;border-top:1px solid var(--rule)}
 .ap-about .prose h2:first-child{border-top:0;padding-top:0}
-.ap-about .prose h3{font-weight:600;font-size:1.02em;margin:2.1em 0 .45em}
+.ap-about .prose h3{font-size:1.1em;margin:2.1em 0 .45em}
 .ap-about .prose a{text-decoration-thickness:1px;text-underline-offset:.2em}
 .ap-projects .prose{margin-bottom:.5rem}
-.ap-projects h2.sec{font:600 .95rem/1.4 var(--sans);letter-spacing:.01em;color:var(--soft);margin:4rem 0 .6rem;padding-bottom:.6rem;border-bottom:1px solid var(--rule)}
+.ap-projects h2.sec{font:600 .95rem/1.4 var(--text);letter-spacing:.01em;color:var(--soft);margin:4rem 0 .6rem;padding-bottom:.6rem;border-bottom:1px solid var(--rule)}
 .ap-projects dl.proj div{padding:.95rem 0;row-gap:.2rem;border-bottom:1px solid var(--rule);grid-template-columns:minmax(0,1fr) 6.5rem}
 .ap-projects dl.proj div:last-child{border-bottom:0}
 .ap-projects dl.proj .meta{font-size:.78rem;white-space:nowrap}

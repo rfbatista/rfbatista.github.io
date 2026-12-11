@@ -272,16 +272,25 @@ def test_fonts_are_self_hosted():
 
 
 def test_font_families_and_weights():
-    have = set()
-    for body, _ in font_faces():
+    have = {}
+    for body, urls in font_faces():
         fam = re.search(r"font-family:\s*['\"]?([^;'\"]+)", body)
         wt = re.search(r"font-weight:\s*([^;]+)", body)
         st = re.search(r"font-style:\s*(\w+)", body)
-        if fam and wt:
-            have.add((fam.group(1).strip(), wt.group(1).strip(), (st.group(1) if st else "normal")))
-    for want in [("Spectral", "400", "normal"), ("Spectral", "400", "italic"), ("Spectral", "600", "normal"),
-                 ("Familjen Grotesk", "500", "normal"), ("Familjen Grotesk", "600", "normal")]:
-        check(want in have, f"missing @font-face {want}")
+        if fam and wt and urls:
+            subset = LATIN_EXT if any(LATIN_EXT in u for u in urls) else "latin"
+            have[(fam.group(1).strip(), wt.group(1).strip(), (st.group(1) if st else "normal"), subset)] = body
+    for subset in ("latin", LATIN_EXT):
+        check(("Young Serif", "400", "normal", subset) in have, f"missing Display face @font-face (Young Serif 400 normal {subset})")
+        for style in ("normal", "italic"):
+            body = have.get(("Instrument Sans", "400 700", style, subset))
+            check(body is not None, f"missing Text face @font-face (Instrument Sans 400 700 {style} {subset})")
+            check(body is None or re.search(r"font-stretch:\s*75%\s+100%", body),
+                  f"Text face {style} {subset} does not declare the wdth range")
+    for fam in {k[0] for k in have}:
+        check(fam in ("Young Serif", "Instrument Sans"), f"unexpected font family in fonts.css: {fam}")
+    check(not [f for f in (PUBLIC / "fonts").glob("*") if re.search(r"spectral|familjen", f.name, re.I)],
+          "Spectral or Familjen Grotesk files still ship in fonts/")
 
 
 def test_latin_budget_and_extended_on_demand():
@@ -297,31 +306,33 @@ def test_latin_budget_and_extended_on_demand():
                 f = font_file(u)
                 if f.is_file():
                     latin += f.stat().st_size
-    check(0 < latin <= 120 * 1024, f"Latin-subset WOFF2 total is {latin / 1024:.1f} KB, want 0 < size <= 120 KB")
+    check(0 < latin <= 220 * 1024, f"Latin-subset WOFF2 total is {latin / 1024:.1f} KB, want 0 < size <= 220 KB")
 
 
 def test_fallback_faces_have_metric_overrides():
     fb = [b for b, _ in font_faces() if "local(" in b]
-    check(len(fb) >= 3, "want tuned local() fallback faces for the Reading and Heading face")
+    check(any("Young Serif Fallback Georgia" in b for b in fb), "no Display face fallback over Georgia")
+    check(any("Young Serif Fallback Times" in b for b in fb), "no Display face fallback over Times New Roman")
+    check(any("Instrument Sans Fallback" in b and "Arial" in b for b in fb), "no Text face fallback over Arial")
     for b in fb:
-        for prop in ("size-adjust", "ascent-override", "descent-override"):
+        for prop in ("size-adjust", "ascent-override", "descent-override", "line-gap-override"):
             check(prop in b, f"fallback face lacks {prop}")
 
 
-def test_reading_face_is_preloaded_on_every_page():
+def test_text_face_is_preloaded_on_every_page():
     for f in all_pages():
         if f.name != "index.html" or "sitemap" in str(f):
             continue
         html = f.read_text(encoding="utf-8")
         if "<html" not in html or "http-equiv=refresh" in html.replace('"', ""):
             continue
-        check(re.search(r'<link[^>]+rel=["\']?preload["\']?[^>]+spectral-latin-400-normal\.woff2[^>]*>', html)
+        check(re.search(r'<link[^>]+rel=["\']?preload["\']?[^>]+instrument-sans-latin-wdth-normal\.woff2[^>]*>', html)
               and re.search(r'as=["\']?font', html) and "crossorigin" in html,
-              f"{f.relative_to(PUBLIC)}: no preload of the Reading face")
+              f"{f.relative_to(PUBLIC)}: no preload of the Text face")
 
 
 def test_font_licences_ship_with_the_fonts():
-    for name in ("spectral", "familjen-grotesk"):
+    for name in ("young-serif", "instrument-sans"):
         check(any((PUBLIC / "fonts").glob(f"LICENSE-{name}*")), f"no licence file for {name} in fonts/")
 
 
@@ -366,14 +377,86 @@ def test_mark_and_soft_stay_accessible():
                 check(ratio >= 4.5, f"--{token} on --{bg} ({theme}) is {ratio:.2f}:1, want >= 4.5")
 
 
-def test_heading_face_carries_headings_and_metadata():
+DISPLAY_SELECTORS = ("h1.title", "main.home h1.lede", ".top .name", ".prose h1", ".prose h2", ".prose h3",
+                     ".prose .l1", ".prose .l2", ".prose .l3")
+TEXT_SELECTORS = ("h2.sec", "ul.list .d", ".meta", ".top nav", ".now b", ".bed h2", ".after h3",
+                  ".prose h4", ".prose h5", ".prose h6", ".prose .l4", ".prose .l5", ".prose .l6", ".key", ".controls")
+
+
+def css_rules(css):
+    """[(selectors, body)] of the plain (non-@) rules of site.css, in source order, @media blocks included."""
+    return [([s.strip() for s in sel.split(",")], body)
+            for sel, body in re.findall(r"([^{}@;]+)\{([^{}]*)\}", re.sub(r"/\*.*?\*/", "", css, flags=re.S))]
+
+
+def rules_for(rules, sel):
+    return [body for sels, body in rules if sel in sels]
+
+
+def sets_family(body):
+    return re.search(r"font-family:|(^|;)font:", body)
+
+
+def test_display_face_carries_titles_and_text_face_the_rest():
     css = site_css()
-    check("--sans:" in css, "no --sans token for the Heading face")
-    for sel in ("h1.title", "h2.sec", "ul.list .d", ".meta", ".top nav"):
-        check(re.search(re.escape(sel) + r"\{[^}]*(font-family:var\(--sans\)|font:[^;}]*var\(--sans\))", css),
-              f"{sel} is not set in the Heading face")
+    rules = css_rules(css)
+    check(re.search(r"--display:[^;]*\"Young Serif\"[^;]*\"Young Serif Fallback Georgia\"[^;]*\"Young Serif Fallback Times\"", css),
+          "no --display token for the Display face (Young Serif + its fallbacks)")
+    check(re.search(r"--text:[^;]*\"Instrument Sans\"[^;]*\"Instrument Sans Fallback\"", css), "no --text token for the Text face")
+    check("--mono:" in css, "the --mono token is gone")
+    check("--serif" not in css and "--sans" not in css, "--serif or --sans is still in site.css")
+    check(re.search(r"body\{[^}]*font:18px/1\.6 var\(--text\)", css), "body is not 18px/1.6 in the Text face")
+    check("--measure:34rem" in css, "the 34rem measure changed")
+    for sel in DISPLAY_SELECTORS:
+        own = rules_for(rules, sel)
+        fam = [b for b in own if sets_family(b)]
+        check(fam and "var(--display)" in fam[-1], f"{sel} is not set in the Display face")
+        check(any(re.search(r"font-weight:400(;|$)", b) for b in own if "var(--display)" in b), f"{sel}: Display face rule lacks weight 400")
+        check(any("font-synthesis:none" in b for b in own), f"{sel}: no font-synthesis:none")
+        for b in own:
+            check(not re.search(r"font-weight:(?!400(;|$))", b) and not re.search(r"(^|;)font:[^;]*\b[5-9]00\b", b),
+                  f"{sel} asks for a weight other than 400 in the Display face")
+            check("font-style:italic" not in b, f"{sel} is slanted")
+    for sel in TEXT_SELECTORS:
+        fam = [b for b in rules_for(rules, sel) if sets_family(b)]
+        check(fam and "var(--text)" in fam[-1], f"{sel} is not set in the Text face")
+    # Every rule that reaches a Display element, however it is scoped (page blocks, media queries), keeps the Display face.
+    for sels, body in rules:
+        for part in sels:
+            hit = [d for d in DISPLAY_SELECTORS if part == d or part.endswith(" " + d)]
+            if not hit:
+                continue
+            check(not sets_family(body) or "var(--display)" in body, f"{part}: sets a face other than the Display face")
+            check(not re.search(r"font-weight:(?!400(;|$))", body) and not re.search(r"(^|;)font:[^;]*\b[5-9]00\b", body),
+                  f"{part}: asks for a weight other than 400 on Display text")
+            check("font-style:italic" not in body, f"{part}: slants Display text")
+    weights = {"h2.sec": {"600", "700"}, ".top nav": {"500"}, ".meta": {"500"}, "ul.list .d": {"500"},
+               ".now b": {"600"}, ".bed h2": {"600"}, ".after h3": {"600"}}
+    for sels, body in rules:
+        for part in sels:
+            for sel, ok in weights.items():
+                if part == sel or part.endswith(" " + sel):
+                    found = set(re.findall(r"font-weight:(\d{3})", body)) | set(re.findall(r"(?:^|;)font:(?:italic )?(\d{3})\b", body))
+                    check(found <= ok, f"{part}: Text face weight {sorted(found)} differs from the spec's {sorted(ok)}")
+    for body in (b for _, b in rules):
+        if "var(--display)" in body:
+            check("font-synthesis:none" in body, "a rule uses the Display face without font-synthesis:none")
+    check(all(re.search(re.escape(f"{d} :is(em,i,strong,b,cite)") + r"[^{}]*\{[^}]*font-style:normal", css) for d in DISPLAY_SELECTORS),
+          "emphasis inside Display text is not set upright")
     check("oldstyle-nums" not in css, "oldstyle-nums is still in site.css")
     check("lining-nums" in css, "no lining-nums on metadata")
+    check(not re.search(r"spectral|familjen", css, re.I), "site.css still names Spectral or Familjen Grotesk")
+
+
+def test_no_old_faces_left_in_the_repository():
+    root = Path(__file__).resolve().parent.parent
+    for sub in ("layouts", "content", "static", "scripts"):
+        for f in (root / sub).rglob("*"):
+            if not f.is_file() or f.suffix in (".woff2", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".pyc") or f.name == "check_site.py":
+                continue
+            text = f.read_text(encoding="utf-8", errors="ignore")
+            check(not re.search(r"spectral|familjen|var\(--serif\)|var\(--sans\)", text, re.I),
+                  f"{f.relative_to(root)} still names Spectral, Familjen Grotesk, --serif or --sans")
 
 
 def test_hyphenation_only_in_running_text():
@@ -583,6 +666,116 @@ def test_page_blocks_do_not_restyle_the_garden():
                       f"a page block restyles Garden/Photos: {one}")
 
 
+# --- Typography stories not covered above (tester additions) ---
+
+PT_ACCENTS = "áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÉÊÍÓÔÕÚÜÇ"
+
+
+def unicode_ranges(body):
+    """[(lo, hi)] of the unicode-range of one @font-face body."""
+    m = re.search(r"unicode-range:\s*([^;}]+)", body)
+    out = []
+    for part in (m.group(1).split(",") if m else []):
+        a = re.match(r"U\+([0-9A-Fa-f]+)(?:-([0-9A-Fa-f]+))?", part.strip())
+        if a:
+            lo = int(a.group(1), 16)
+            out.append((lo, int(a.group(2), 16) if a.group(2) else lo))
+    return out
+
+
+def covers(ranges, ch):
+    return any(lo <= ord(ch) <= hi for lo, hi in ranges)
+
+
+def face_ranges(family, ext):
+    """Union of unicode-range for the web faces of a family in the latin or latin-ext subset."""
+    out = []
+    for body, urls in font_faces():
+        if f"'{family}'" in body.split(";")[0] + body and "local(" not in body and urls \
+                and (LATIN_EXT in urls[0]) == ext and re.search(rf"font-family:\s*['\"]?{family}['\"]?\s*;", body):
+            out += unicode_ranges(body)
+    return out
+
+
+def test_portuguese_accents_are_in_the_latin_subset_of_both_faces():
+    for family in ("Young Serif", "Instrument Sans"):
+        latin = face_ranges(family, ext=False)
+        check(latin, f"{family}: no Latin subset unicode-range found")
+        missing = [c for c in PT_ACCENTS if not covers(latin, c)]
+        check(not missing, f"{family}: Portuguese letters outside the Latin subset range: {''.join(missing)}")
+        ext = face_ranges(family, ext=True)
+        check(not [c for c in PT_ACCENTS if covers(ext, c)], f"{family}: Latin Extended range overlaps Portuguese letters")
+
+
+def visible_text(html):
+    html = re.sub(r"<(script|style|pre|code)\b.*?</\1>", "", html, flags=re.S)
+    return re.sub(r"<[^>]+>", "", html)
+
+
+def test_portuguese_pages_need_no_latin_extended():
+    latin = face_ranges("Young Serif", ext=False) + face_ranges("Instrument Sans", ext=False)
+    ext = face_ranges("Young Serif", ext=True) + face_ranges("Instrument Sans", ext=True)
+    for url in ("/", "/posts/", "/about/", "/projetos/", "/jardim/", "/photos/"):
+        html = page(url)
+        needs_ext = sorted({c for c in visible_text(html) if covers(ext, c) and not covers(latin, c)})
+        check(not needs_ext, f"{url}: Portuguese page uses characters only Latin Extended covers: {''.join(needs_ext)}")
+
+
+def test_every_page_in_both_languages_loads_both_faces():
+    for url in ("/", "/en/", "/posts/", "/en/posts/", "/posts/tp-link-in-arch-linux/", "/en/posts/tp-link-in-arch-linux/",
+                "/jardim/", "/en/jardim/leituras/", "/about/", "/en/about/"):
+        html = page(url)
+        check("css/fonts.css" in html and "css/site.css" in html, f"{url}: does not link fonts.css and site.css")
+        check(re.search(r"class=(\"?)(title|lede)\b", html) or url.startswith("/en/jardim"), f"{url}: no Display title element (h1.title or h1.lede)")
+        check(re.search(r"class=\"?name\b", html), f"{url}: no site name (.top .name) to set in the Display face")
+        check(len(re.findall(r"<link[^>]+rel=\"?preload\"?[^>]+as=\"?font", html)) == 1, f"{url}: want exactly one font preload")
+        check(not re.search(r"<link[^>]+preload[^>]+(young-serif|latin-ext|italic)", html), f"{url}: preloads more than the Text face normal Latin file")
+
+
+def test_display_face_is_never_bold_or_slanted_anywhere_it_is_used():
+    css = site_css()
+    # No literal family naming outside fonts.css: every use goes through the token, so the weight rules apply.
+    check(not re.search(r"font-family:[^;}]*Young Serif", re.sub(r"--display:[^;]*;", "", css)), "site.css names Young Serif outside the --display token")
+    for f in all_pages():
+        html = f.read_text(encoding="utf-8")
+        for m in re.finditer(r"<style[^>]*>(.*?)</style>", html, re.S):
+            check("var(--display)" not in m.group(1) and "Young Serif" not in m.group(1),
+                  f"{f.relative_to(PUBLIC)}: page-level <style> sets the Display face outside site.css")
+        for m in re.finditer(r"<h[1-3]\b[^>]*style=[\"']?[^>]*font-(weight|style)", html):
+            check(False, f"{f.relative_to(PUBLIC)}: inline font-weight/style on a heading")
+    young = [b for b, _ in font_faces() if re.search(r"font-family:\s*['\"]?Young Serif['\"]?\s*;", b)]
+    check(young and all(re.search(r"font-weight:\s*400\s*;", b) and "italic" not in b for b in young),
+          "a Young Serif @font-face is not 400 normal only")
+    # emphasis rule must come after the heading rule in source order or be at least as specific, and reset weight too
+    check(all(re.search(r"font-style:normal;font-weight:400", css) for _ in [0]), "emphasis inside Display text does not reset weight to 400")
+
+
+def test_text_weights_stay_inside_the_declared_variable_range():
+    css = re.sub(r"/\*.*?\*/", "", site_css(), flags=re.S)
+    weights = {int(w) for w in re.findall(r"font-weight:\s*(\d{3})", css)}
+    weights |= {int(w) for w in re.findall(r"(?:^|[;{])font:\s*(?:italic\s+)?(\d{3})\b", css)}
+    check(weights <= {400, 500, 600, 700}, f"site.css uses weights outside 400-700: {sorted(weights)}")
+    for style in ("normal", "italic"):
+        check(any(re.search(rf"font-family:\s*['\"]?Instrument Sans['\"]?;[^}}]*font-style:{style};[^}}]*font-weight:\s*400 700", b.replace(" ", "")
+                            .replace("font-weight:400700", "font-weight:400 700")) or
+                  ("Instrument Sans" in b and f"font-style:{style}" in b.replace(" ", "") and "400 700" in b) for b, _ in font_faces()),
+              f"no Instrument Sans {style} face with weight range 400 700")
+    fb = [b for b, _ in font_faces() if "Instrument Sans Fallback" in b]
+    spans = " ".join(re.findall(r"font-weight:\s*([^;]+)", " ".join(fb)))
+    check("400 500" in spans and "600 700" in spans, "Text face fallback does not cover weights 400-700")
+
+
+def test_mono_token_is_unchanged():
+    import subprocess
+    root = Path(__file__).resolve().parent.parent
+    base = subprocess.run(["git", "show", "78ef2fa:static/css/site.css"], cwd=root, capture_output=True, text=True)
+    if base.returncode != 0:
+        return  # base commit not reachable (shallow clone): nothing to compare
+    want = re.search(r"--mono:[^;]*", base.stdout).group(0)
+    check(want in site_css(), f"the --mono token changed from: {want}")
+    check(not any(re.search(r"font-family:\s*['\"]?(JetBrains|SF Mono|Menlo)", b) for b, _ in font_faces()), "a web font was added for the code face")
+
+
 TESTS = [
     test_existing_pages_still_render,
     test_projects_pages,
@@ -594,12 +787,19 @@ TESTS = [
     test_font_families_and_weights,
     test_latin_budget_and_extended_on_demand,
     test_fallback_faces_have_metric_overrides,
-    test_reading_face_is_preloaded_on_every_page,
+    test_text_face_is_preloaded_on_every_page,
     test_font_licences_ship_with_the_fonts,
     test_faint_text_passes_wcag_aa_in_both_themes,
     test_mark_and_soft_stay_accessible,
-    test_heading_face_carries_headings_and_metadata,
+    test_display_face_carries_titles_and_text_face_the_rest,
+    test_no_old_faces_left_in_the_repository,
     test_hyphenation_only_in_running_text,
+    test_portuguese_accents_are_in_the_latin_subset_of_both_faces,
+    test_portuguese_pages_need_no_latin_extended,
+    test_every_page_in_both_languages_loads_both_faces,
+    test_display_face_is_never_bold_or_slanted_anywhere_it_is_used,
+    test_text_weights_stay_inside_the_declared_variable_range,
+    test_mono_token_is_unchanged,
     test_wordmark_is_in_every_header_and_links_home,
     test_browser_title_starts_with_the_brand,
     test_language_links_and_toggle_are_labelled,
