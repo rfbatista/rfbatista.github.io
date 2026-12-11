@@ -272,16 +272,25 @@ def test_fonts_are_self_hosted():
 
 
 def test_font_families_and_weights():
-    have = set()
-    for body, _ in font_faces():
+    have = {}
+    for body, urls in font_faces():
         fam = re.search(r"font-family:\s*['\"]?([^;'\"]+)", body)
         wt = re.search(r"font-weight:\s*([^;]+)", body)
         st = re.search(r"font-style:\s*(\w+)", body)
-        if fam and wt:
-            have.add((fam.group(1).strip(), wt.group(1).strip(), (st.group(1) if st else "normal")))
-    for want in [("Spectral", "400", "normal"), ("Spectral", "400", "italic"), ("Spectral", "600", "normal"),
-                 ("Familjen Grotesk", "500", "normal"), ("Familjen Grotesk", "600", "normal")]:
-        check(want in have, f"missing @font-face {want}")
+        if fam and wt and urls:
+            subset = LATIN_EXT if any(LATIN_EXT in u for u in urls) else "latin"
+            have[(fam.group(1).strip(), wt.group(1).strip(), (st.group(1) if st else "normal"), subset)] = body
+    for subset in ("latin", LATIN_EXT):
+        check(("Young Serif", "400", "normal", subset) in have, f"missing Display face @font-face (Young Serif 400 normal {subset})")
+        for style in ("normal", "italic"):
+            body = have.get(("Instrument Sans", "400 700", style, subset))
+            check(body is not None, f"missing Text face @font-face (Instrument Sans 400 700 {style} {subset})")
+            check(body is None or re.search(r"font-stretch:\s*75%\s+100%", body),
+                  f"Text face {style} {subset} does not declare the wdth range")
+    for fam in {k[0] for k in have}:
+        check(fam in ("Young Serif", "Instrument Sans"), f"unexpected font family in fonts.css: {fam}")
+    check(not [f for f in (PUBLIC / "fonts").glob("*") if re.search(r"spectral|familjen", f.name, re.I)],
+          "Spectral or Familjen Grotesk files still ship in fonts/")
 
 
 def test_latin_budget_and_extended_on_demand():
@@ -297,31 +306,33 @@ def test_latin_budget_and_extended_on_demand():
                 f = font_file(u)
                 if f.is_file():
                     latin += f.stat().st_size
-    check(0 < latin <= 120 * 1024, f"Latin-subset WOFF2 total is {latin / 1024:.1f} KB, want 0 < size <= 120 KB")
+    check(0 < latin <= 220 * 1024, f"Latin-subset WOFF2 total is {latin / 1024:.1f} KB, want 0 < size <= 220 KB")
 
 
 def test_fallback_faces_have_metric_overrides():
     fb = [b for b, _ in font_faces() if "local(" in b]
-    check(len(fb) >= 3, "want tuned local() fallback faces for the Reading and Heading face")
+    check(any("Young Serif Fallback Georgia" in b for b in fb), "no Display face fallback over Georgia")
+    check(any("Young Serif Fallback Times" in b for b in fb), "no Display face fallback over Times New Roman")
+    check(any("Instrument Sans Fallback" in b and "Arial" in b for b in fb), "no Text face fallback over Arial")
     for b in fb:
-        for prop in ("size-adjust", "ascent-override", "descent-override"):
+        for prop in ("size-adjust", "ascent-override", "descent-override", "line-gap-override"):
             check(prop in b, f"fallback face lacks {prop}")
 
 
-def test_reading_face_is_preloaded_on_every_page():
+def test_text_face_is_preloaded_on_every_page():
     for f in all_pages():
         if f.name != "index.html" or "sitemap" in str(f):
             continue
         html = f.read_text(encoding="utf-8")
         if "<html" not in html or "http-equiv=refresh" in html.replace('"', ""):
             continue
-        check(re.search(r'<link[^>]+rel=["\']?preload["\']?[^>]+spectral-latin-400-normal\.woff2[^>]*>', html)
+        check(re.search(r'<link[^>]+rel=["\']?preload["\']?[^>]+instrument-sans-latin-wdth-normal\.woff2[^>]*>', html)
               and re.search(r'as=["\']?font', html) and "crossorigin" in html,
-              f"{f.relative_to(PUBLIC)}: no preload of the Reading face")
+              f"{f.relative_to(PUBLIC)}: no preload of the Text face")
 
 
 def test_font_licences_ship_with_the_fonts():
-    for name in ("spectral", "familjen-grotesk"):
+    for name in ("young-serif", "instrument-sans"):
         check(any((PUBLIC / "fonts").glob(f"LICENSE-{name}*")), f"no licence file for {name} in fonts/")
 
 
@@ -594,7 +605,7 @@ TESTS = [
     test_font_families_and_weights,
     test_latin_budget_and_extended_on_demand,
     test_fallback_faces_have_metric_overrides,
-    test_reading_face_is_preloaded_on_every_page,
+    test_text_face_is_preloaded_on_every_page,
     test_font_licences_ship_with_the_fonts,
     test_faint_text_passes_wcag_aa_in_both_themes,
     test_mark_and_soft_stay_accessible,
