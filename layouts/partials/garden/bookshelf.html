@@ -1,0 +1,12 @@
+{{- /* Books as spines standing on planks. Takes a list of dicts: title, url, author, status (lido, lendo, para-ler), words. */ -}}
+<ul class="shelf">
+  {{- range . }}
+  {{- /* Thickness follows how much has been written; height only varies so the row looks like a shelf. */ -}}
+  {{- $w := 2.4 }}{{ if gt .words 300 }}{{ $w = 3 }}{{ end }}{{ if gt .words 1200 }}{{ $w = 3.6 }}{{ end }}
+  {{- $h := add 12 (mod (len .title) 4) }}
+  <li>
+    {{- $tag := cond (ne .url "") "a" "span" }}
+    {{ printf "<%s" $tag | safeHTML }} class="spine {{ .status }}"{{ with .url }} href="{{ . }}"{{ end }} style="{{ printf "min-width:%vrem;height:%vrem" $w $h | safeCSS }}" title="{{ .title }}{{ with .author }} — {{ . }}{{ end }}"{{ printf ">" | safeHTML }}<span class="name">{{ .title }}</span>{{ printf "</%s>" $tag | safeHTML }}
+  </li>
+  {{- end }}
+</ul>

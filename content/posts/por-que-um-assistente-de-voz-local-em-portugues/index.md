@@ -45,4 +45,4 @@ O compromisso é pesquisar em público: cada benchmark sai com script e config p
 
 ## Acompanhe
 
-A série continua nos [escritos](/posts/) deste site. Se você trabalha com voz, roda IA em casa ou só está cansado de falar com a nuvem dos outros, me escreva: contato@renandonato.com.br.
+A série continua nas [postagens](/posts/) deste site. Se você trabalha com voz, roda IA em casa ou só está cansado de falar com a nuvem dos outros, me escreva: contato@renandonato.com.br.

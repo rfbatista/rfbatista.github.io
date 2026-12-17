@@ -45,7 +45,7 @@ enableGitInfo = true
       description = "Sou o Renan Donato, engenheiro de software no Brasil. Escrevo sobre sistemas, Go e inferência de LLMs."
 
       [[languages.pt-br.params.navlinks]]
-      name = "escritos"
+      name = "postagens"
       url = "posts/"
       section = "posts"
 

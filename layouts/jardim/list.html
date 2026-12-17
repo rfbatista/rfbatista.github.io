@@ -26,6 +26,11 @@
 </div>
 {{- end }}
 
+{{- $groups := dict }}
+{{- if eq (partial "garden/topic.html" $section).key "leituras" }}
+{{ partial "garden/library.html" (sort $notes "Title") }}
+{{- else }}
+
 {{- /* Server-rendered grouping by topic; the script below regroups by recent/stage and filters. */ -}}
 {{- $items := slice -}}
 {{- range $notes -}}
@@ -33,7 +38,6 @@
   {{- $items = $items | append (dict "page" . "topic" $t.label "stage" (partial "garden/stage.html" .) "tended" .Lastmod) -}}
 {{- end }}
 <div id="garden">
-{{- $groups := dict -}}
 {{- range $items }}{{ $groups = merge $groups (dict .topic ((index $groups .topic | default slice) | append .)) }}{{ end }}
 {{- range $topic, $list := $groups }}
 <section class="bed">
@@ -49,6 +53,7 @@
 {{- end }}
 </div>
 <p class="empty" id="gempty" hidden>{{ i18n "nothingFound" }}</p>
+{{- end }}
 
 {{- if $isRoot }}
 {{- with $shelf }}
@@ -58,6 +63,9 @@
 {{- range $topic, $list := $shelfGroups }}
 <section class="bed">
   <h2>{{ $topic }} <small>{{ len $list }}</small></h2>
+  {{- if eq (partial "garden/topic.html" (index $list 0)).key "leituras" }}
+  {{ partial "garden/library.html" $list.ByTitle }}
+  {{- else }}
   <ul>
     {{- range $list.ByTitle }}
     <li class="s{{ partial "garden/stage.html" . }}">
@@ -65,6 +73,7 @@
     </li>
     {{- end }}
   </ul>
+  {{- end }}
 </section>
 {{- end }}
 {{- end }}

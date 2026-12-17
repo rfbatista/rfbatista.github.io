@@ -1,0 +1,24 @@
+{{- /*
+  The bookshelf: lidos, lendo, para ler. Takes the reading notes (pages).
+  A note's front matter `status = "lido"` puts it on the read shelf; anything else is being read.
+  "Para ler" comes from data/antilibrary.toml.
+*/ -}}
+{{- $read := slice -}}
+{{- $reading := slice -}}
+{{- range . -}}
+  {{- $status := cond (eq (lower (.Params.status | default "")) "lido") "lido" "lendo" -}}
+  {{- $book := dict "title" .Title "url" .RelPermalink "author" "" "status" $status "words" .WordCount -}}
+  {{- if eq $status "lido" }}{{ $read = $read | append $book }}{{ else }}{{ $reading = $reading | append $book }}{{ end -}}
+{{- end -}}
+{{- $toRead := slice -}}
+{{- range hugo.Data.antilibrary.books -}}
+  {{- $toRead = $toRead | append (dict "title" .title "url" (.url | default "") "author" (.author | default "") "status" "para-ler" "words" 0) -}}
+{{- end -}}
+{{- range slice (dict "label" "shelfRead" "books" $read) (dict "label" "shelfReading" "books" $reading) (dict "label" "toRead" "books" $toRead) }}
+<h3 class="shelf-label">{{ i18n .label }} <small>{{ len .books }}</small></h3>
+{{- with .books }}
+{{ partial "garden/bookshelf.html" . }}
+{{- else }}
+<p class="empty">{{ i18n "emptyShelf" }}</p>
+{{- end }}
+{{- end }}

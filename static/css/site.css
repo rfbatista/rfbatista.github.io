@@ -100,6 +100,18 @@ dl.proj .meta{font-size:.76rem;color:var(--faint);margin-left:.4rem}
 .bed li.s0 a{color:var(--soft)}
 .empty{color:var(--faint);font-style:italic}
 
+/* bookshelf: each cell draws its own piece of plank, so a wrapped row gets a shelf too */
+.shelf,.bed ul.shelf,.prose ul.shelf{list-style:none;margin:0 0 1.5rem;padding:0;display:flex;flex-wrap:wrap;align-items:stretch;row-gap:1.6rem}
+.shelf li,.bed .shelf li,.prose .shelf li{display:flex;align-items:flex-end;gap:0;margin:0;padding:.4rem 1px 0;border-bottom:5px solid var(--under)}
+.spine{display:flex;align-items:center;justify-content:center;max-width:5.5rem;padding:.7rem .3rem;background:var(--wash);color:var(--ink);border:1px solid var(--under);border-radius:3px 3px 0 0;text-decoration:none;transition:transform .15s}
+.spine .name{writing-mode:vertical-rl;max-height:100%;overflow:hidden;font:600 .74rem/1.25 var(--text);letter-spacing:.01em;hyphens:manual}
+.spine.lido{background:var(--mark);border-color:var(--mark);color:var(--bg)}
+.spine.lendo{border-top:5px solid var(--mark)}
+.spine.para-ler{background:transparent;border-style:dashed;border-bottom:0;color:var(--soft)}
+.shelf-label,.bed h3.shelf-label{font:600 .82rem/1.5 var(--text);color:var(--soft);margin:1.2rem 0 .3rem}
+.shelf-label small{color:var(--faint);font-weight:500;margin-left:.25rem}
+a.spine:hover,a.spine:focus-visible{transform:translateY(-.4rem)}
+
 /* article — sizes in em so they scale from the 18px body, not the 16px root */
 .prose{overflow-wrap:break-word}
 .prose>:first-child{margin-top:0}

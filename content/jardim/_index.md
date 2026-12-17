@@ -4,7 +4,7 @@ description = "Um caderno que cresce em público."
 aliases = ["/wiki/"]
 +++
 
-Notas de estudo, leituras e ideias pela metade. Diferente dos escritos, nada
+Notas de estudo, leituras e ideias pela metade. Diferente das postagens, nada
 aqui está terminado: as notas começam cruas e amadurecem conforme volto a elas.
 Algumas acabam virando posts.
 

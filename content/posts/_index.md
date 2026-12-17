@@ -1,3 +1,3 @@
 +++
-title = "Escritos"
+title = "Postagens"
 +++

@@ -198,7 +198,7 @@ def test_flyer_description_links_to_the_post():
 def test_nav_links_to_the_projects_page():
     base = "https://rfbatista.github.io"
     want = {
-        "pt": (["escritos", "jardim", "projetos", "sobre"], f"{base}/projetos/"),
+        "pt": (["postagens", "jardim", "projetos", "sobre"], f"{base}/projetos/"),
         "en": (["writing", "garden", "projects", "about"], f"{base}/en/projects/"),
     }
     for url, lang in [("/", "pt"), ("/projetos/", "pt"), ("/en/", "en"), ("/en/projects/", "en")]:

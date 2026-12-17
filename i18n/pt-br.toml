@@ -5,7 +5,7 @@ other = "2 Jan 2006"
 other = "2 Jan 2006"
 
 [recentPosts]
-other = "Escritos recentes"
+other = "Postagens recentes"
 
 [switchLanguage]
 other = "Read in English"
@@ -56,10 +56,10 @@ other = "agora"
 other = "atualizado em"
 
 [writing]
-other = "escritos"
+other = "postagens"
 
 [allWriting]
-other = "todos os escritos"
+other = "todas as postagens"
 
 [projects]
 other = "projetos"
@@ -95,7 +95,7 @@ other = "cuidada"
 other = "links para cá"
 
 [becamePost]
-other = "aparece nos escritos"
+other = "aparece nas postagens"
 
 [search]
 other = "buscar…"
@@ -150,3 +150,12 @@ other = "todos os projetos"
 
 [codeBlock]
 other = "Código"
+
+[shelfRead]
+other = "lidos"
+
+[shelfReading]
+other = "lendo"
+
+[emptyShelf]
+other = "nenhum livro aqui ainda"

@@ -21,7 +21,7 @@ Alexa or Google Home.
 
 Most of this site is written in Portuguese, because the work itself is about
 Portuguese. Posts that have an English version appear under
-[writing](/en/posts/); the full archive lives at [escritos](/posts/).
+[writing](/en/posts/); the full archive lives at [postagens](/posts/).
 
 In my spare time I take [a few photos](/photos/), mostly of Shoyu.
 

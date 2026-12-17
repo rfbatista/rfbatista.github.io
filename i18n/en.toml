@@ -150,3 +150,12 @@ other = "all projects"
 
 [codeBlock]
 other = "Code"
+
+[shelfRead]
+other = "read"
+
+[shelfReading]
+other = "reading"
+
+[emptyShelf]
+other = "no books here yet"
